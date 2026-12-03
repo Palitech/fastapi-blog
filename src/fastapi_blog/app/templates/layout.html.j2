@@ -1,0 +1,38 @@
+{# Base layout: every page extends this #}
+<!DOCTYPE html>
+<html lang="en">
+    <head>
+        <meta charset="utf-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1" />
+        <title>FastAPI Blog - {{ title or "Home" }}</title>
+        <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/core@1.8.0/dist/css/tabler.min.css" integrity="sha384-+pGWYKTeoEXzR/Ffx98xj7+mvxtKo+iX6RS9oAPQUzH2UaMYE4JDUqtAYUN3fca3" crossorigin="anonymous" />
+    </head>
+    <body>
+        {# Must load first, so the page never flashes the wrong color mode #}
+        <script src="https://cdn.jsdelivr.net/npm/@tabler/core@1.8.0/dist/js/tabler-theme.min.js" integrity="sha384-BoTBuxRgeHKQAMpgHSpm2CF8oYHbL2Z3BJWr2ttU13sdWE3cdZBRgle4fXwhtInJ" crossorigin="anonymous"></script>
+        <div class="page">
+            <header class="navbar navbar-expand-md d-print-none">
+                <div class="container-xl">
+                    <a href="/" class="navbar-brand">FastAPI Blog</a>
+                    <div class="navbar-nav flex-row">
+                        <a href="?theme=dark" class="nav-link hide-theme-dark">Dark mode</a>
+                        <a href="?theme=light" class="nav-link hide-theme-light">Light mode</a>
+                    </div>
+                </div>
+            </header>
+            <div class="page-wrapper">
+                <div class="page-header d-print-none">
+                    <div class="container-xl">
+                        <h1 class="page-title">{{ title or "Home" }}</h1>
+                    </div>
+                </div>
+                <main class="page-body">
+                    <div class="container-xl">
+                        {% block content %}{% endblock content %}
+                    </div>
+                </main>
+            </div>
+        </div>
+        <script src="https://cdn.jsdelivr.net/npm/@tabler/core@1.8.0/dist/js/tabler.min.js" integrity="sha384-v01MsSa2F5lm/KZnhNHsHwUvt5hlC7HsQXupgimO+8tdcWmJRyexpGlC6oQ80JTj" crossorigin="anonymous"></script>
+    </body>
+</html>

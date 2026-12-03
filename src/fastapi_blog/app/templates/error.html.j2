@@ -1,0 +1,11 @@
+{% extends "layout.html.j2" %}
+{% block content %}
+    <div class="row">
+        <div class="col-12">
+            <div class="empty">
+                <p class="empty-title">Oops... {{ status_code }} Error </p>
+                <p class="empty-subtitle">{{ message }}</p>
+            </div>
+        </div>
+    </div>
+{% endblock content %}
