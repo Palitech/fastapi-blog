@@ -1,7 +1,7 @@
 [project]
 name = "fastapi-blog"
 version = "0.1.0"
-description = "Add your description here"
+description = "A FastAPI blog with server-rendered pages and a JSON API"
 readme = "README.md"
 authors = [
     { name = "Terry Lovegrove", email = "aphletic@gmail.com" }
