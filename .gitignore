@@ -8,3 +8,29 @@ wheels/
 
 # Virtual environments
 .venv
+
+# Tool caches
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+htmlcov/
+
+# Environment and secrets
+.env
+.env.*
+
+# Database
+*.sqlite3
+*.db
+*.sql
+
+# User-uploaded media (keep the folder, ignore its contents)
+src/fastapi_blog/app/media/*
+!src/fastapi_blog/app/media/.gitkeep
+
+# Editors and OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
