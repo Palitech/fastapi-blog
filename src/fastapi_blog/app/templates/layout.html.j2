@@ -14,9 +14,14 @@
             <header class="navbar navbar-expand-md d-print-none">
                 <div class="container-xl">
                     <a href="/" class="navbar-brand">FastAPI Blog</a>
-                    <div class="navbar-nav flex-row">
+                    <div class="navbar-nav flex-row align-items-center ms-auto">
                         <a href="?theme=dark" class="nav-link hide-theme-dark">Dark mode</a>
                         <a href="?theme=light" class="nav-link hide-theme-light">Light mode</a>
+                        {# Placeholders until auth exists #}
+                        <div class="btn-list ms-2">
+                            <a href="#" class="btn">Log in</a>
+                            <a href="#" class="btn btn-primary">Register</a>
+                        </div>
                     </div>
                 </div>
             </header>
