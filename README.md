@@ -1,12 +1,12 @@
 # FastAPI Blog
 
-A small blog built with FastAPI. It renders HTML pages on the server with Jinja2 templates and the [Tabler](https://tabler.io) UI kit, and it also offers a JSON API. Data is stored in SQLite through SQLAlchemy's async engine and `aiosqlite`, so every route is `async`.
+A small blog built with FastAPI. It renders HTML pages on the server with Jinja2 templates and the [Tabler](https://tabler.io) UI kit, and it also offers a REST API that returns JSON. Data is stored in SQLite through SQLAlchemy's async engine and `aiosqlite`, so every route is `async`.
 
 ## Features
 
 - Home page that lists every post with the author's profile picture
 - Page for each post and a page that lists one user's posts
-- JSON API to create, read, update and delete users and posts, with interactive docs at `/docs`
+- REST API to create, read, update and delete users and posts, with interactive docs at `/docs`
 - Light and dark mode
 - Error pages for HTML routes and JSON errors for `/api` routes
 
@@ -26,19 +26,7 @@ uv run dev   # start the dev server with auto-reload
 
 Open http://127.0.0.1:8000. On startup the app creates `blog.db` (SQLite) in the folder you ran it from. The blog is empty until you add users and posts through the API.
 
-### Adding sample data
-
-```bash
-curl -X POST http://127.0.0.1:8000/api/users \
-  -H "Content-Type: application/json" \
-  -d '{"username": "jane", "email": "jane@example.com"}'
-
-curl -X POST http://127.0.0.1:8000/api/posts \
-  -H "Content-Type: application/json" \
-  -d '{"title": "Hello world", "content": "My first post.", "user_id": 1}'
-```
-
-You can also send these requests from the interactive docs at http://127.0.0.1:8000/docs.
+To add some, open the interactive API docs at http://127.0.0.1:8000/docs. Create a user with `POST /api/users`, then create a post with `POST /api/posts` using that user's `id` as `user_id`. Each endpoint has a "Try it out" button and shows the matching `curl` command.
 
 ## Routes
 
@@ -50,7 +38,7 @@ You can also send these requests from the interactive docs at http://127.0.0.1:8
 | `/posts/{post_id}`       | A single post         |
 | `/users/{user_id}/posts` | All posts by one user |
 
-### JSON API
+### REST API
 
 | Method | Path                         | Description                                 |
 | ------ | ---------------------------- | ------------------------------------------- |
@@ -67,8 +55,6 @@ You can also send these requests from the interactive docs at http://127.0.0.1:8
 | DELETE | `/api/posts/{post_id}`       | Delete a post                               |
 
 Post responses include the author's details in an `author` field.
-
-API paths have no trailing slash. A request to `/api/posts/` is redirected to `/api/posts` with a 307, which `curl` only follows when you pass `-L`.
 
 For now, `POST /api/posts` and `PUT /api/posts/{post_id}` take the author's `user_id` in the request body, and `PUT` returns 403 if it doesn't match the post's author. The `user_id` will come from the logged-in user once authentication exists.
 
