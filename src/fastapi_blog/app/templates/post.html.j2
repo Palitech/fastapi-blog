@@ -5,7 +5,8 @@
     <article class="card">
         <div class="card-body">
             {% include "_post_author.html.j2" %}
-            <p class="mb-0">{{ post.content }}</p>
+            {# pre-wrap keeps the line breaks and spacing from the editor #}
+            <p class="mb-0 text-break" style="white-space: pre-wrap">{{ post.content }}</p>
         </div>
         <div class="card-footer d-flex">
             <a href="/posts" class="btn">Back to posts</a>
@@ -21,7 +22,8 @@
         {# The field names must match the PostUpdate schema #}
         <div class="modal fade" id="editPostModal" tabindex="-1" aria-labelledby="editPostModalTitle" aria-hidden="true">
             <div class="modal-dialog modal-lg modal-dialog-centered">
-                <form class="modal-content" id="editPostForm">
+                {# JavaScript submits this form. If it fails to load, post keeps the text out of the URL and the server log #}
+                <form class="modal-content" id="editPostForm" method="post">
                     <div class="modal-header">
                         <h2 class="modal-title" id="editPostModalTitle">Edit Post</h2>
                         <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
@@ -29,7 +31,8 @@
                     <div class="modal-body">
                         <div class="mb-3">
                             <label class="form-label required" for="editPostTitle">Title</label>
-                            <input type="text" class="form-control" id="editPostTitle" name="title" value="{{ post.title }}" maxlength="100" autocomplete="off" required />
+                            <input type="text" class="form-control" id="editPostTitle" name="title" value="{{ post.title }}" data-max-length="100" aria-describedby="editPostTitleError" autocomplete="off" required />
+                            <div class="invalid-feedback" id="editPostTitleError"></div>
                         </div>
                         <div>
                             <label class="form-label required" for="editPostContent">Content</label>
@@ -75,10 +78,11 @@
     {% if can_edit %}
         <script type="module">
             import {
+                enforceMaxLength,
                 getErrorMessage,
                 hideModal,
                 showModal,
-            } from "/static/js/utils.js";
+            } from "/static/js/utils.js?v=2";
 
             const postUrl = "/api/posts/{{ post.id }}";
             const networkError = "Network error. Please check your connection and try again.";
@@ -99,6 +103,8 @@
             // Edit
             const editForm = document.getElementById("editPostForm");
             const saveButton = editForm.querySelector('[type="submit"]');
+
+            enforceMaxLength(document.getElementById("editPostTitle"));
 
             editForm.addEventListener("submit", async (event) => {
                 event.preventDefault();

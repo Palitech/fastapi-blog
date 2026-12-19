@@ -2,7 +2,7 @@ from contextlib import asynccontextmanager
 from typing import Annotated
 
 import uvicorn
-from fastapi import Depends, FastAPI, HTTPException, Request, status
+from fastapi import Depends, FastAPI, HTTPException, Request, Response, status
 from fastapi.exception_handlers import (
     http_exception_handler,
     request_validation_exception_handler,
@@ -13,6 +13,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 from starlette.exceptions import HTTPException as StarletteHTTPException
+from starlette.types import Scope
 
 from fastapi_blog.app import models
 from fastapi_blog.app.config import MEDIA_DIR, STATIC_DIR, templates
@@ -33,9 +34,21 @@ async def lifespan(_app: FastAPI):
         await engine.dispose()
 
 
+class RevalidatedStaticFiles(StaticFiles):
+    """Make browsers check for a newer file before using their cached copy.
+
+    Otherwise a new page can run with old JavaScript, which breaks its imports.
+    """
+
+    async def get_response(self, path: str, scope: Scope) -> Response:
+        response = await super().get_response(path, scope)
+        response.headers["Cache-Control"] = "no-cache"
+        return response
+
+
 app = FastAPI(lifespan=lifespan)
 
-app.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")
+app.mount("/static", RevalidatedStaticFiles(directory=STATIC_DIR), name="static")
 
 app.mount("/media", StaticFiles(directory=MEDIA_DIR), name="media")
 
@@ -70,9 +83,8 @@ async def post_page(
     )
     post = result.scalars().first()
     if post:
-        title = post.title[:50]
         return templates.TemplateResponse(
-            request, "post.html.j2", {"post": post, "title": title}
+            request, "post.html.j2", {"post": post, "title": post.title}
         )
     raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Post not found")
 

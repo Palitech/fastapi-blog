@@ -29,7 +29,7 @@
             <div class="page-wrapper">
                 <div class="page-header d-print-none">
                     <div class="container-xl">
-                        <h1 class="page-title">{{ title or "Home" }}</h1>
+                        <h1 class="page-title text-break">{{ title or "Home" }}</h1>
                     </div>
                 </div>
                 <main class="page-body">
@@ -42,7 +42,8 @@
         {# The field names must match the PostCreate schema, because the submit handler sends them as JSON #}
         <div class="modal fade" id="createPostModal" tabindex="-1" aria-labelledby="createPostModalTitle" aria-hidden="true">
             <div class="modal-dialog modal-lg modal-dialog-centered">
-                <form class="modal-content" id="createPostForm">
+                {# JavaScript submits this form. If it fails to load, post keeps the text out of the URL and the server log #}
+                <form class="modal-content" id="createPostForm" method="post">
                     <div class="modal-header">
                         <h2 class="modal-title" id="createPostModalTitle">New Post</h2>
                         <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
@@ -50,7 +51,8 @@
                     <div class="modal-body">
                         <div class="mb-3">
                             <label class="form-label required" for="createPostTitle">Title</label>
-                            <input type="text" class="form-control" id="createPostTitle" name="title" maxlength="100" autocomplete="off" required />
+                            <input type="text" class="form-control" id="createPostTitle" name="title" data-max-length="100" aria-describedby="createPostTitleError" autocomplete="off" required />
+                            <div class="invalid-feedback" id="createPostTitleError"></div>
                         </div>
                         <div>
                             <label class="form-label required" for="createPostContent">Content</label>
@@ -107,12 +109,15 @@
         {# Create Post Form Handler#}
         <script type="module">
         import {
+            enforceMaxLength,
             getErrorMessage,
             hideModal,
             showModal,
-        } from "/static/js/utils.js";
+        } from "/static/js/utils.js?v=2";
 
             const createForm = document.getElementById("createPostForm");
+            enforceMaxLength(document.getElementById("createPostTitle"));
+
             createForm.addEventListener("submit", async (event) => {
                //{# Stop default form submission - we'll handle it with JavaScript #}
                 event.preventDefault();
