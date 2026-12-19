@@ -1,6 +1,13 @@
 from datetime import datetime
 
-from pydantic import BaseModel, ConfigDict, EmailStr, Field
+from pydantic import BaseModel, ConfigDict, EmailStr, Field, field_validator
+
+
+def reject_null(value: str | None) -> str:
+    # Defaults aren't validated, so leaving a field out of a PATCH is still allowed
+    if value is None:
+        raise ValueError("must not be null")
+    return value
 
 
 class UserBase(BaseModel):
@@ -25,6 +32,9 @@ class UserUpdate(BaseModel):
     email: EmailStr | None = Field(default=None, max_length=120)
     image_file: str | None = Field(default=None, min_length=1, max_length=200)
 
+    # image_file can be null, which goes back to the default avatar
+    _reject_null = field_validator("username", "email")(reject_null)
+
 
 class PostBase(BaseModel):
     title: str = Field(min_length=1, max_length=100)
@@ -38,6 +48,8 @@ class PostCreate(PostBase):
 class PostUpdate(BaseModel):
     title: str | None = Field(default=None, min_length=1, max_length=100)
     content: str | None = Field(default=None, min_length=1)
+
+    _reject_null = field_validator("title", "content")(reject_null)
 
 
 class PostResponse(PostBase):
