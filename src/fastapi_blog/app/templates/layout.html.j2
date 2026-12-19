@@ -14,24 +14,36 @@
             <header class="navbar navbar-expand-md d-print-none">
                 <div class="container-xl">
                     <a href="/" class="navbar-brand">FastAPI Blog</a>
-                    <div class="navbar-nav flex-row align-items-center ms-auto">
-                        <a href="?theme=dark" class="nav-link hide-theme-dark">Dark mode</a>
-                        <a href="?theme=light" class="nav-link hide-theme-light">Light mode</a>
-                        <div class="btn-list ms-2">
-                            <button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#createPostModal">New Post</button>
-                            {# Placeholders until auth exists #}
-                            <a href="#" class="btn">Log in</a>
-                            <a href="#" class="btn btn-primary">Register</a>
+                    {# Small screens collapse the menu behind this button #}
+                    <button type="button" class="navbar-toggler" data-bs-toggle="collapse" data-bs-target="#navbar-menu" aria-controls="navbar-menu" aria-expanded="false" aria-label="Toggle navigation">
+                        <span class="navbar-toggler-icon"></span>
+                    </button>
+                    <div class="collapse navbar-collapse" id="navbar-menu">
+                        <div class="navbar-nav align-items-md-center ms-auto">
+                            <a href="?theme=dark" class="nav-link hide-theme-dark">Dark mode</a>
+                            <a href="?theme=light" class="nav-link hide-theme-light">Light mode</a>
+                            {# Both start hidden. The script below shows the right one once it knows if the user is logged in #}
+                            <div class="btn-list ms-md-2 d-none" id="loggedOutNav">
+                                <a href="{{ url_for('login_page') }}" class="btn">Log in</a>
+                                <a href="{{ url_for('register_page') }}" class="btn btn-primary">Register</a>
+                            </div>
+                            <div class="btn-list align-items-center ms-md-2 d-none" id="loggedInNav">
+                                <span class="text-secondary text-break" id="userEmail"></span>
+                                <button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#createPostModal">New Post</button>
+                                <button type="button" class="btn" id="logoutButton">Log out</button>
+                            </div>
                         </div>
                     </div>
                 </div>
             </header>
             <div class="page-wrapper">
-                <div class="page-header d-print-none">
-                    <div class="container-xl">
-                        <h1 class="page-title text-break">{{ title or "Home" }}</h1>
+                {% block page_header %}
+                    <div class="page-header d-print-none">
+                        <div class="container-xl">
+                            <h1 class="page-title text-break">{{ title or "Home" }}</h1>
+                        </div>
                     </div>
-                </div>
+                {% endblock page_header %}
                 <main class="page-body">
                     <div class="container-xl">
                         {% block content %}{% endblock content %}
@@ -106,8 +118,23 @@
             </div>
         </div>
         <script src="https://cdn.jsdelivr.net/npm/@tabler/core@1.8.0/dist/js/tabler.min.js" integrity="sha384-v01MsSa2F5lm/KZnhNHsHwUvt5hlC7HsQXupgimO+8tdcWmJRyexpGlC6oQ80JTj" crossorigin="anonymous"></script>
+        {# Show the header buttons that match the login state #}
+        <script type="module">
+            import { getCurrentUser, logout } from "/static/js/auth.js";
+
+            document.getElementById("logoutButton").addEventListener("click", logout);
+
+            const user = await getCurrentUser();
+            if (user) {
+                document.getElementById("userEmail").textContent = user.email;
+                document.getElementById("loggedInNav").classList.remove("d-none");
+            } else {
+                document.getElementById("loggedOutNav").classList.remove("d-none");
+            }
+        </script>
         {# Create Post Form Handler#}
         <script type="module">
+        import { getCurrentUser } from "/static/js/auth.js";
         import {
             enforceMaxLength,
             getErrorMessage,
@@ -125,8 +152,13 @@
                 const formData = new FormData(createForm);
                 const postData = Object.fromEntries(formData.entries());
 
-                //{# TEMPORARY - hardcoded until authorization #}
-                postData.user_id = 1;
+                const user = await getCurrentUser();
+                if (!user) {
+                    window.location.href = "/login";
+                    return;
+                }
+                //{# TEMPORARY - the API should take the author from the token instead #}
+                postData.user_id = user.id;
 
                 try {
                     //{# POST to our API as JSON #}

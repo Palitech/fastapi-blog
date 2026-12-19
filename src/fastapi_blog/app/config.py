@@ -1,6 +1,8 @@
 from pathlib import Path
 
 from fastapi.templating import Jinja2Templates
+from pydantic import SecretStr
+from pydantic_settings import BaseSettings, SettingsConfigDict
 
 # Resolves directly to src/app/
 BASE_DIR = Path(__file__).resolve().parent
@@ -12,3 +14,17 @@ MEDIA_DIR = BASE_DIR / "media"
 templates = Jinja2Templates(directory=TEMPLATES_DIR)
 # Jinja only escapes .html, .htm and .xml files by default, which skips .html.j2
 templates.env.autoescape = True
+
+
+class Settings(BaseSettings):
+    model_config = SettingsConfigDict(
+        env_file=".env",
+        env_file_encoding="utf-8",
+    )
+
+    secret_key: SecretStr
+    algorithm: str = "HS256"
+    access_token_expire_minutes: int = 30
+
+
+settings = Settings()  # type: ignore[call-arg] # Loaded from .env file
