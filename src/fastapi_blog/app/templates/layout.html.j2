@@ -152,7 +152,8 @@
                         { once: true },
                     );
                     } else {
-                        const error = await response.json();
+                        //{# A server crash returns plain text, so fall back to the generic message #}
+                        const error = await response.json().catch(() => ({}));
                         document.getElementById("errorMessage").textContent =
                         getErrorMessage(error);
 
@@ -162,6 +163,7 @@
                 } catch (error) {
                     document.getElementById("errorMessage").textContent = 
                     "Network error. Please check your connection and try again.";
+                    hideModal("createPostModal");
                     showModal("errorModal");
                 }
             });
