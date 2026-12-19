@@ -1,18 +1,7 @@
 {# One post in a list. Expects `post` in context. #}
 <article class="card">
     <div class="card-body">
-        <div class="d-flex align-items-center mb-3">
-            <a href="{{ url_for('user_posts', user_id=post.author.id) }}" class="me-3">
-                <span class="avatar avatar-md rounded-circle"
-                      style="background-image: url('{{ post.author.image_path }}')"
-                      role="img"
-                      aria-label="{{ post.author.username }}'s profile picture"></span>
-            </a>
-            <div>
-                <a href="{{ url_for('user_posts', user_id=post.author.id) }}" class="fw-bold">{{ post.author.username }}</a>
-                <div class="text-secondary">{{ post.date_created.strftime("%B %d, %Y") }}</div>
-            </div>
-        </div>
+        {% include "_post_author.html.j2" %}
         <h2 class="card-title mb-2"><a href="{{ url_for('post_page', post_id=post.id) }}">{{ post.title }}</a></h2>
         <p class="mb-0">{{ post.content }}</p>
     </div>

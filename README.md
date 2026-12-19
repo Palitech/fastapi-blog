@@ -6,6 +6,7 @@ A small blog built with FastAPI. It renders HTML pages on the server with Jinja2
 
 - Home page that lists every post with the author's profile picture
 - Page for each post and a page that lists one user's posts
+- Create, edit and delete posts from the web pages
 - REST API to create, read, update and delete users and posts, with interactive docs at `/docs`
 - Light and dark mode
 - Error pages for HTML routes and JSON errors for `/api` routes
@@ -90,7 +91,6 @@ There are no tests yet, so `uv run pytest` exits with code 5 ("no tests ran").
 
 - User registration and login
 - Profile picture uploads
-- Create, edit and delete posts from the web pages
 - Move from SQLite to PostgreSQL, to match a typical production setup
 - Read settings such as the database URL from environment variables (`.env`)
 - Database migrations
