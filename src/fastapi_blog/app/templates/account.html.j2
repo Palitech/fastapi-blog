@@ -1,0 +1,235 @@
+{% extends "layout.html.j2" %}
+{% block content %}
+    {# Hidden until the script loads the logged-in user. Logged-out visitors are sent to the login page #}
+    <div class="row row-cards d-none" id="accountContent">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header">
+                    <h2 class="card-title">Profile</h2>
+                </div>
+                {# JavaScript submits this form. If it fails to load, post keeps the text out of the URL and the server log #}
+                <form id="updateProfileForm" method="post">
+                    <div class="card-body">
+                        <div class="d-flex align-items-center mb-4">
+                            <span class="avatar avatar-xl rounded-circle me-3" id="profileImage" role="img" aria-label="Your profile picture"></span>
+                            <div class="text-break">
+                                <div class="h3 mb-0" id="displayUsername"></div>
+                                <div class="text-secondary" id="displayEmail"></div>
+                            </div>
+                        </div>
+                        {# The limits match the UserUpdate schema #}
+                        <div class="mb-3">
+                            <label for="username" class="form-label required">Username</label>
+                            <input type="text" class="form-control" id="username" name="username" maxlength="50" autocomplete="username" required />
+                        </div>
+                        <div>
+                            <label for="email" class="form-label required">Email</label>
+                            <input type="email" class="form-control" id="email" name="email" maxlength="120" autocomplete="email" required />
+                        </div>
+                    </div>
+                    <div class="card-footer text-end">
+                        <button type="submit" class="btn btn-primary">Update profile</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+        <div class="col-md-6">
+            <div class="card">
+                <div class="card-header">
+                    <h2 class="card-title">Profile picture</h2>
+                </div>
+                <div class="card-body">
+                    <p class="text-secondary">File upload is coming in a future update.</p>
+                    <input type="file" class="form-control" aria-label="Profile picture" disabled />
+                </div>
+            </div>
+        </div>
+        <div class="col-md-6">
+            <div class="card">
+                <div class="card-header">
+                    <h2 class="card-title">Change password</h2>
+                </div>
+                <div class="card-body">
+                    <p class="text-secondary">Changing your password is coming in a future update.</p>
+                    <div class="mb-3">
+                        <label class="form-label" for="currentPassword">Current password</label>
+                        <input type="password" class="form-control" id="currentPassword" disabled />
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label" for="newPassword">New password</label>
+                        <input type="password" class="form-control" id="newPassword" disabled />
+                    </div>
+                    <div>
+                        <label class="form-label" for="confirmNewPassword">Confirm new password</label>
+                        <input type="password" class="form-control" id="confirmNewPassword" disabled />
+                    </div>
+                </div>
+                <div class="card-footer text-end">
+                    <button type="button" class="btn btn-primary" disabled>Change password</button>
+                </div>
+            </div>
+        </div>
+        <div class="col-12">
+            <div class="card">
+                <div class="card-status-top bg-danger"></div>
+                <div class="card-header">
+                    <h2 class="card-title text-danger">Danger zone</h2>
+                </div>
+                <div class="card-body">
+                    <p class="text-secondary">
+                        Once you delete your account, there is no going back. All of your posts will also be deleted.
+                    </p>
+                    <button type="button" class="btn btn-outline-danger" data-bs-toggle="modal" data-bs-target="#deleteAccountModal">Delete account</button>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="modal fade" id="deleteAccountModal" tabindex="-1" aria-labelledby="deleteAccountModalTitle" aria-describedby="deleteAccountMessage" aria-hidden="true">
+        <div class="modal-dialog modal-sm modal-dialog-centered">
+            <div class="modal-content">
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                <div class="modal-status bg-danger"></div>
+                <div class="modal-body text-center py-4">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false" class="icon icon-lg mb-2 text-danger">
+                        <path d="M12 9v2m0 4v.01" />
+                        <path d="M5 19h14a2 2 0 0 0 1.84 -2.75l-7.1 -12.25a2 2 0 0 0 -3.5 0l-7.1 12.25a2 2 0 0 0 1.75 2.75" />
+                    </svg>
+                    <h2 class="h3" id="deleteAccountModalTitle">Delete your account?</h2>
+                    <div class="text-secondary" id="deleteAccountMessage">
+                        Your account and all of your posts will be permanently deleted. This can't be undone.
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <div class="row w-100">
+                        <div class="col">
+                            <button type="button" class="btn w-100" data-bs-dismiss="modal">Cancel</button>
+                        </div>
+                        <div class="col">
+                            <button type="button" class="btn btn-danger w-100" id="confirmDeleteAccount">Delete account</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+{% endblock content %}
+{% block scripts %}
+    <script type="module">
+        import { clearUserCache, getCurrentUser, getToken } from "/static/js/auth.js";
+        import { getErrorMessage, hideModal, showModal } from "/static/js/utils.js?v=2";
+
+        const networkError = "Network error. Please check your connection and try again.";
+
+        function showError(message) {
+            document.getElementById("errorMessage").textContent = message;
+            showModal("errorModal");
+        }
+
+        // Sends the request with the login token. Returns null after sending the user to log in
+        async function sendWithToken(url, options) {
+            const token = getToken();
+            if (!token) {
+                window.location.href = "/login";
+                return null;
+            }
+            const response = await fetch(url, {
+                ...options,
+                headers: { ...options.headers, Authorization: `Bearer ${token}` },
+            });
+            // The token expired or is no longer valid
+            if (response.status === 401) {
+                localStorage.removeItem("access_token");
+                window.location.href = "/login";
+                return null;
+            }
+            return response;
+        }
+
+        // Fill the page with the user's details, here and in the header
+        function showUser(user) {
+            document.getElementById("displayUsername").textContent = user.username;
+            document.getElementById("displayEmail").textContent = user.email;
+            document.getElementById("profileImage").style.backgroundImage = `url("${user.image_path}")`;
+            document.getElementById("accountName").textContent = user.username;
+        }
+
+        const user = await getCurrentUser();
+        if (!user) {
+            window.location.href = "/login";
+        } else {
+            const userUrl = `/api/users/${user.id}`;
+            showUser(user);
+            document.getElementById("username").value = user.username;
+            document.getElementById("email").value = user.email;
+            document.getElementById("accountContent").classList.remove("d-none");
+
+            // Update profile
+            const updateForm = document.getElementById("updateProfileForm");
+            const updateButton = updateForm.querySelector('[type="submit"]');
+
+            updateForm.addEventListener("submit", async (event) => {
+                event.preventDefault();
+                const userData = Object.fromEntries(new FormData(updateForm));
+
+                // Disabled while the request runs, so a double click can't send it twice
+                updateButton.disabled = true;
+                try {
+                    const response = await sendWithToken(userUrl, {
+                        method: "PATCH",
+                        headers: { "Content-Type": "application/json" },
+                        body: JSON.stringify(userData),
+                    });
+                    if (!response) return;
+
+                    if (response.ok) {
+                        const updated = await response.json();
+                        // The next getCurrentUser() call fetches the new details
+                        clearUserCache();
+                        showUser(updated);
+                        document.getElementById("successMessage").textContent = "Your profile was updated.";
+                        showModal("successModal");
+                    } else {
+                        // A server crash returns plain text, so fall back to the generic message
+                        showError(getErrorMessage(await response.json().catch(() => ({}))));
+                    }
+                } catch {
+                    showError(networkError);
+                } finally {
+                    updateButton.disabled = false;
+                }
+            });
+
+            // Delete account
+            const deleteButton = document.getElementById("confirmDeleteAccount");
+
+            deleteButton.addEventListener("click", async () => {
+                deleteButton.disabled = true;
+                try {
+                    const response = await sendWithToken(userUrl, { method: "DELETE" });
+                    if (!response) return;
+                    hideModal("deleteAccountModal");
+
+                    if (response.ok) {
+                        // The account is gone, so its token is useless. replace() keeps the Back button off this page
+                        localStorage.removeItem("access_token");
+                        clearUserCache();
+                        document.getElementById("loggedInNav").classList.add("d-none");
+                        document.getElementById("successMessage").textContent =
+                            "Your account and all of your posts were deleted.";
+                        document
+                            .getElementById("successModal")
+                            .addEventListener("hidden.bs.modal", () => window.location.replace("/"), { once: true });
+                        showModal("successModal");
+                    } else {
+                        showError(getErrorMessage(await response.json().catch(() => ({}))));
+                    }
+                } catch {
+                    hideModal("deleteAccountModal");
+                    showError(networkError);
+                } finally {
+                    deleteButton.disabled = false;
+                }
+            });
+        }
+    </script>
+{% endblock scripts %}

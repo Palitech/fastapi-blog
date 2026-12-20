@@ -31,6 +31,6 @@ This is a blog that renders HTML pages on the server and also offers a REST API 
 
 ## Unfinished parts
 
-- Users can register and log in (JWT in `localStorage`, see `static/js/auth.js`), but only `/api/users/me` checks the token. The other API routes don't require login or check ownership yet.
-- `PostCreate.user_id` is temporary until the API takes the author from the token. `can_edit` in `post.html.j2` is still hardcoded to user 1.
+- Login tokens are JWTs kept in `localStorage` (see `static/js/auth.js`), so the server can't tell who is viewing an HTML page. Per-user UI, such as Edit and Delete on `post.html.j2`, is shown by JavaScript after `getCurrentUser()`. The API's `CurrentUser` dependency (`auth.py`) and its ownership checks are what actually protect the data.
+- `UserUpdate.image_file` accepts any string until profile picture uploads exist.
 - `uv run fastapi-blog` crashes because its entry point, `fastapi_blog.app:main`, is a module, not a function. Use `uv run dev`.

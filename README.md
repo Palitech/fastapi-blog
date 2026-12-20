@@ -6,12 +6,11 @@ A small blog built with FastAPI. It renders HTML pages on the server with Jinja2
 
 - Home page that lists every post with the author's profile picture
 - Page for each post and a page that lists one user's posts
-- Create, edit and delete posts from the web pages
-- REST API to create, read, update and delete users and posts, with interactive docs at `/docs`
+- Register, log in, and manage or delete your account
+- Create posts, and edit or delete your own, from the web pages
+- REST API to create, read, update and delete users and posts, with interactive docs at `/docs`. Changes require a login token, and users can only change their own posts and account
 - Light and dark mode
 - Error pages for HTML routes and JSON errors for `/api` routes
-
-Log in and Register buttons are in the header, but they don't do anything yet.
 
 ## Requirements
 
@@ -20,14 +19,22 @@ Log in and Register buttons are in the header, but they don't do anything yet.
 
 ## Getting started
 
+The app signs login tokens with `SECRET_KEY`, and it won't start without one. Create a `.env` file in the project root with a random key:
+
+```bash
+echo "SECRET_KEY=$(python3 -c 'import secrets; print(secrets.token_hex(32))')" > .env
+```
+
+Then install and run:
+
 ```bash
 uv sync      # install dependencies
 uv run dev   # start the dev server with auto-reload
 ```
 
-Open http://127.0.0.1:8000. On startup the app creates `blog.db` (SQLite) in the folder you ran it from. The blog is empty until you add users and posts through the API.
+Open http://127.0.0.1:8000. On startup the app creates `blog.db` (SQLite) in the folder you ran it from. The blog is empty until you register and write a post with the New Post button.
 
-To add some, open the interactive API docs at http://127.0.0.1:8000/docs. Create a user with `POST /api/users`, then create a post with `POST /api/posts` using that user's `id` as `user_id`. Each endpoint has a "Try it out" button and shows the matching `curl` command.
+You can also use the interactive API docs at http://127.0.0.1:8000/docs. Create a user with `POST /api/users`, then click **Authorize** and log in with that user's email (in the `username` field) and password. Routes with a lock icon then send your token. Each endpoint has a "Try it out" button and shows the matching `curl` command.
 
 ## Routes
 
@@ -38,12 +45,16 @@ To add some, open the interactive API docs at http://127.0.0.1:8000/docs. Create
 | `/`, `/posts`            | All posts             |
 | `/posts/{post_id}`       | A single post         |
 | `/users/{user_id}/posts` | All posts by one user |
+| `/register`, `/login`    | Create an account, log in |
+| `/account`               | Update or delete your account |
 
 ### REST API
 
 | Method | Path                         | Description                                 |
 | ------ | ---------------------------- | ------------------------------------------- |
 | POST   | `/api/users`                 | Create a user                               |
+| POST   | `/api/users/token`           | Log in: form fields `username` (the email) and `password`; returns a token |
+| GET    | `/api/users/me`              | Get the logged-in user, including email     |
 | GET    | `/api/users/{user_id}`       | Get a user                                  |
 | PATCH  | `/api/users/{user_id}`       | Update some of a user's fields              |
 | DELETE | `/api/users/{user_id}`       | Delete a user and all of their posts        |
@@ -57,7 +68,7 @@ To add some, open the interactive API docs at http://127.0.0.1:8000/docs. Create
 
 Post responses include the author's details in an `author` field.
 
-For now, `POST /api/posts` and `PUT /api/posts/{post_id}` take the author's `user_id` in the request body, and `PUT` returns 403 if it doesn't match the post's author. The `user_id` will come from the logged-in user once authentication exists.
+Creating, changing and deleting need an `Authorization: Bearer <token>` header, or they return 401. A new post's author is the logged-in user. Changing or deleting another user's post or account returns 403. Public user and post responses never include email addresses.
 
 ## Project structure
 
@@ -89,7 +100,6 @@ There are no tests yet, so `uv run pytest` exits with code 5 ("no tests ran").
 
 ## Roadmap
 
-- User registration and login
 - Profile picture uploads
 - Move from SQLite to PostgreSQL, to match a typical production setup
 - Read settings such as the database URL from environment variables (`.env`)
