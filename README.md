@@ -7,6 +7,7 @@ A small blog built with FastAPI. It renders HTML pages on the server with Jinja2
 - Home page that lists every post with the author's profile picture
 - Page for each post and a page that lists one user's posts
 - Register, log in, and manage or delete your account
+- Upload or remove your profile picture (JPEG, PNG, GIF or WebP, up to 5 MB)
 - Create posts, and edit or delete your own, from the web pages
 - REST API to create, read, update and delete users and posts, with interactive docs at `/docs`. Changes require a login token, and users can only change their own posts and account
 - Light and dark mode
@@ -46,7 +47,7 @@ You can also use the interactive API docs at http://127.0.0.1:8000/docs. Create 
 | `/posts/{post_id}`       | A single post         |
 | `/users/{user_id}/posts` | All posts by one user |
 | `/register`, `/login`    | Create an account, log in |
-| `/account`               | Update or delete your account |
+| `/account`               | Update or delete your account, and change your profile picture |
 
 ### REST API
 
@@ -58,6 +59,8 @@ You can also use the interactive API docs at http://127.0.0.1:8000/docs. Create 
 | GET    | `/api/users/{user_id}`       | Get a user                                  |
 | PATCH  | `/api/users/{user_id}`       | Update some of a user's fields              |
 | DELETE | `/api/users/{user_id}`       | Delete a user and all of their posts        |
+| PATCH  | `/api/users/{user_id}/picture` | Upload a profile picture: form field `file` |
+| DELETE | `/api/users/{user_id}/picture` | Go back to the default profile picture    |
 | GET    | `/api/users/{user_id}/posts` | List one user's posts                       |
 | GET    | `/api/posts`                 | List all posts                              |
 | POST   | `/api/posts`                 | Create a post                               |
@@ -100,7 +103,6 @@ There are no tests yet, so `uv run pytest` exits with code 5 ("no tests ran").
 
 ## Roadmap
 
-- Profile picture uploads
 - Move from SQLite to PostgreSQL, to match a typical production setup
 - Read settings such as the database URL from environment variables (`.env`)
 - Database migrations

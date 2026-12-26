@@ -35,9 +35,8 @@ class UserPrivate(UserPublic):
 class UserUpdate(BaseModel):
     username: str | None = Field(default=None, min_length=1, max_length=50)
     email: EmailStr | None = Field(default=None, max_length=120)
-    image_file: str | None = Field(default=None, min_length=1, max_length=200)
 
-    # image_file can be null, which goes back to the default avatar
+    # Fields can be left out, but not set to null
     _reject_null = field_validator("username", "email")(reject_null)
 
 

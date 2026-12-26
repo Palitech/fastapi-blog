@@ -36,11 +36,19 @@
         <div class="col-md-6">
             <div class="card">
                 <div class="card-header">
-                    <h2 class="card-title">Profile picture</h2>
+                    <h2 class="card-title">Profile Picture</h2>
                 </div>
                 <div class="card-body">
-                    <p class="text-secondary">File upload is coming in a future update.</p>
-                    <input type="file" class="form-control" aria-label="Profile picture" disabled />
+                    {# Hidden until the user picks a file #}
+                    <img class="avatar avatar-2xl rounded-circle object-fit-cover mb-3 d-none" id="imagePreview" alt="Preview of your new profile picture" />
+                    <label class="form-label" for="pictureInput">Choose a picture</label>
+                    <input type="file" class="form-control" id="pictureInput" accept="image/jpeg,image/png,image/gif,image/webp" aria-describedby="pictureHint" />
+                    <small class="form-hint" id="pictureHint">Maximum file size: 5 MB. Supported formats: JPEG, PNG, GIF, WebP.</small>
+                </div>
+                <div class="card-footer d-flex">
+                    {# Hidden while the user has the default picture #}
+                    <button type="button" class="btn btn-outline-danger d-none" id="removePictureBtn">Remove picture</button>
+                    <button type="button" class="btn btn-primary ms-auto" id="uploadPictureBtn" disabled>Upload</button>
                 </div>
             </div>
         </div>
@@ -151,6 +159,9 @@
             document.getElementById("displayEmail").textContent = user.email;
             document.getElementById("profileImage").style.backgroundImage = `url("${user.image_path}")`;
             document.getElementById("accountName").textContent = user.username;
+            document.getElementById("accountAvatar").style.backgroundImage = `url("${user.image_path}")`;
+            // image_file is null while the user has the default picture, so there is nothing to remove
+            document.getElementById("removePictureBtn").classList.toggle("d-none", !user.image_file);
         }
 
         const user = await getCurrentUser();
@@ -196,6 +207,93 @@
                     showError(networkError);
                 } finally {
                     updateButton.disabled = false;
+                }
+            });
+
+            // Preview the chosen picture. Nothing is sent to the server yet
+            const pictureInput = document.getElementById("pictureInput");
+            const imagePreview = document.getElementById("imagePreview");
+            const uploadBtn = document.getElementById("uploadPictureBtn");
+
+            pictureInput.addEventListener("change", (event) => {
+                const file = event.target.files[0];
+                if (file) {
+                    // Reads the file in the background, then runs onload with its contents as a data: URL
+                    const reader = new FileReader();
+                    reader.onload = (e) => {
+                        imagePreview.src = e.target.result;
+                        imagePreview.classList.remove("d-none");
+                    };
+                    reader.readAsDataURL(file);
+                    uploadBtn.disabled = false;
+                } else {
+                    imagePreview.classList.add("d-none");
+                    uploadBtn.disabled = true;
+                }
+            });
+
+            // Upload the chosen picture
+            uploadBtn.addEventListener("click", async () => {
+                const file = pictureInput.files[0];
+                if (!file) return;
+
+                // Files are sent as form data, not JSON. "file" must match the parameter name in the API route
+                const formData = new FormData();
+                formData.append("file", file);
+
+                uploadBtn.disabled = true;
+                uploadBtn.textContent = "Uploading...";
+                try {
+                    // Don't set Content-Type: the browser adds it, with the boundary that separates the form fields
+                    const response = await sendWithToken(`${userUrl}/picture`, {
+                        method: "PATCH",
+                        body: formData,
+                    });
+                    if (!response) return;
+
+                    if (response.ok) {
+                        const updated = await response.json();
+                        clearUserCache();
+                        showUser(updated);
+                        // Clearing the input from code doesn't fire "change", so hide the preview here too
+                        pictureInput.value = "";
+                        imagePreview.classList.add("d-none");
+                        document.getElementById("successMessage").textContent = "Your profile picture was updated.";
+                        showModal("successModal");
+                    } else {
+                        showError(getErrorMessage(await response.json().catch(() => ({}))));
+                    }
+                } catch {
+                    showError(networkError);
+                } finally {
+                    // Stays disabled after a success, because the input is empty again
+                    uploadBtn.disabled = pictureInput.files.length === 0;
+                    uploadBtn.textContent = "Upload";
+                }
+            });
+
+            // Remove the current picture and go back to the default one
+            const removeBtn = document.getElementById("removePictureBtn");
+
+            removeBtn.addEventListener("click", async () => {
+                removeBtn.disabled = true;
+                try {
+                    const response = await sendWithToken(`${userUrl}/picture`, { method: "DELETE" });
+                    if (!response) return;
+
+                    if (response.ok) {
+                        const updated = await response.json();
+                        clearUserCache();
+                        showUser(updated);
+                        document.getElementById("successMessage").textContent = "Your profile picture was removed.";
+                        showModal("successModal");
+                    } else {
+                        showError(getErrorMessage(await response.json().catch(() => ({}))));
+                    }
+                } catch {
+                    showError(networkError);
+                } finally {
+                    removeBtn.disabled = false;
                 }
             });
 
