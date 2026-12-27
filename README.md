@@ -4,8 +4,9 @@ A small blog built with FastAPI. It renders HTML pages on the server with Jinja2
 
 ## Features
 
-- Home page that lists every post with the author's profile picture
+- Home page that lists posts, newest first, with the author's profile picture
 - Page for each post and a page that lists one user's posts
+- Post lists load 10 at a time, with a "Load more posts" button
 - Register, log in, and manage or delete your account
 - Upload or remove your profile picture (JPEG, PNG, GIF or WebP, up to 5 MB)
 - Create posts, and edit or delete your own, from the web pages
@@ -71,6 +72,8 @@ You can also use the interactive API docs at http://127.0.0.1:8000/docs. Create 
 
 Post responses include the author's details in an `author` field.
 
+The two routes that list posts return one page at a time. Use `skip` (default 0) and `limit` (default 10, at most 100) to choose the page, such as `/api/posts?skip=10&limit=10`. The response holds `posts`, `total`, `skip`, `limit` and `has_more`. Set `POSTS_PER_PAGE` in `.env` to change the default page size.
+
 Creating, changing and deleting need an `Authorization: Bearer <token>` header, or they return 401. A new post's author is the logged-in user. Changing or deleting another user's post or account returns 403. Public user and post responses never include email addresses.
 
 ## Project structure
@@ -100,6 +103,14 @@ uv run pytest        # run tests
 ```
 
 There are no tests yet, so `uv run pytest` exits with code 5 ("no tests ran").
+
+## Sample data
+
+```bash
+uv run python -m fastapi_blog.app.populate_db
+```
+
+This adds 6 users and 44 posts to try the blog with. **It first deletes every user, post and profile picture**, without asking. The logins are listed in `populate_db.py`.
 
 ## Roadmap
 
