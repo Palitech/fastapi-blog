@@ -1,0 +1,95 @@
+{% extends "layout.html.j2" %}
+{# The card has its own heading #}
+{% block page_header %}{% endblock page_header %}
+{% block content %}
+    <div class="container-tight">
+        <div class="card card-md">
+            <div class="card-body">
+                <h1 class="h2 text-center mb-4">Create an account</h1>
+                {# The limits match the UserCreate schema #}
+                {# JavaScript submits this form. If it fails to load, post keeps the text out of the URL and the server log #}
+                <form id="registerForm" method="post">
+                    <div class="mb-3">
+                        <label for="username" class="form-label">Username</label>
+                        <input type="text" class="form-control" id="username" name="username" maxlength="50" autocomplete="username" required />
+                    </div>
+                    <div class="mb-3">
+                        <label for="email" class="form-label">Email</label>
+                        <input type="email" class="form-control" id="email" name="email" maxlength="120" autocomplete="email" required />
+                    </div>
+                    <div class="mb-3">
+                        <label for="password" class="form-label">Password</label>
+                        <input type="password" class="form-control" id="password" name="password" minlength="8" autocomplete="new-password" aria-describedby="passwordHint" required />
+                        <small class="form-hint" id="passwordHint">Must be at least 8 characters.</small>
+                    </div>
+                    <div class="mb-3">
+                        <label for="confirmPassword" class="form-label">Confirm password</label>
+                        <input type="password" class="form-control" id="confirmPassword" autocomplete="new-password" aria-describedby="passwordError" required />
+                        <div class="invalid-feedback" id="passwordError">Passwords do not match.</div>
+                    </div>
+                    <div class="form-footer">
+                        <button type="submit" class="btn btn-primary w-100">Register</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+        <p class="text-center text-secondary mt-3">
+            Already have an account? <a href="{{ url_for('login_page') }}">Log in</a>
+        </p>
+    </div>
+{% endblock content %}
+{% block scripts %}
+    <script type="module">
+        import { getErrorMessage, showModal } from "/static/js/utils.js?v=2";
+
+        const registerForm = document.getElementById("registerForm");
+        const passwordInput = document.getElementById("password");
+        const confirmPasswordInput = document.getElementById("confirmPassword");
+
+        // Runs when either field changes. The browser won't submit the form while a custom validity message is set
+        function checkPasswordsMatch() {
+            const mismatch =
+                confirmPasswordInput.value !== "" && passwordInput.value !== confirmPasswordInput.value;
+            confirmPasswordInput.classList.toggle("is-invalid", mismatch);
+            confirmPasswordInput.setCustomValidity(mismatch ? "Passwords do not match." : "");
+        }
+        passwordInput.addEventListener("input", checkPasswordsMatch);
+        confirmPasswordInput.addEventListener("input", checkPasswordsMatch);
+
+        registerForm.addEventListener("submit", async (event) => {
+            event.preventDefault();
+            // confirmPassword has no name attribute, so it isn't included
+            const userData = Object.fromEntries(new FormData(registerForm));
+
+            try {
+                const response = await fetch("/api/users", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify(userData),
+                });
+
+                if (response.ok) {
+                    document.getElementById("successMessage").textContent =
+                        "Your account was created. Please log in.";
+                    document.getElementById("successModal").addEventListener(
+                        "hidden.bs.modal",
+                        () => {
+                            window.location.href = "/login";
+                        },
+                        { once: true },
+                    );
+                    showModal("successModal");
+                } else {
+                    // A server crash returns plain text, so fall back to the generic message
+                    const error = await response.json().catch(() => ({}));
+                    document.getElementById("errorMessage").textContent = getErrorMessage(error);
+                    showModal("errorModal");
+                }
+            } catch {
+                document.getElementById("errorMessage").textContent =
+                    "Network error. Please check your connection and try again.";
+                showModal("errorModal");
+            }
+        });
+    </script>
+{% endblock scripts %}

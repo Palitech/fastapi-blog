@@ -14,24 +14,40 @@
             <header class="navbar navbar-expand-md d-print-none">
                 <div class="container-xl">
                     <a href="/" class="navbar-brand">FastAPI Blog</a>
-                    <div class="navbar-nav flex-row align-items-center ms-auto">
-                        <a href="?theme=dark" class="nav-link hide-theme-dark">Dark mode</a>
-                        <a href="?theme=light" class="nav-link hide-theme-light">Light mode</a>
-                        <div class="btn-list ms-2">
-                            <button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#createPostModal">New Post</button>
-                            {# Placeholders until auth exists #}
-                            <a href="#" class="btn">Log in</a>
-                            <a href="#" class="btn btn-primary">Register</a>
+                    {# Small screens collapse the menu behind this button #}
+                    <button type="button" class="navbar-toggler" data-bs-toggle="collapse" data-bs-target="#navbar-menu" aria-controls="navbar-menu" aria-expanded="false" aria-label="Toggle navigation">
+                        <span class="navbar-toggler-icon"></span>
+                    </button>
+                    <div class="collapse navbar-collapse" id="navbar-menu">
+                        <div class="navbar-nav align-items-md-center ms-auto">
+                            <a href="?theme=dark" class="nav-link hide-theme-dark">Dark mode</a>
+                            <a href="?theme=light" class="nav-link hide-theme-light">Light mode</a>
+                            {# Both start hidden. The script below shows the right one once it knows if the user is logged in #}
+                            <div class="btn-list ms-md-2 d-none" id="loggedOutNav">
+                                <a href="{{ url_for('login_page') }}" class="btn">Log in</a>
+                                <a href="{{ url_for('register_page') }}" class="btn btn-primary">Register</a>
+                            </div>
+                            <div class="btn-list align-items-center ms-md-2 d-none" id="loggedInNav">
+                                <button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#createPostModal">New Post</button>
+                                {# Opens the account page. The script fills in the user's picture and name #}
+                                <a href="{{ url_for('account_page') }}" class="btn" id="accountButton">
+                                    <span class="avatar avatar-xs rounded-circle me-2" id="accountAvatar" aria-hidden="true"></span>
+                                    <span class="text-truncate" style="max-width: 12rem" id="accountName"></span>
+                                </a>
+                                <button type="button" class="btn" id="logoutButton">Log out</button>
+                            </div>
                         </div>
                     </div>
                 </div>
             </header>
             <div class="page-wrapper">
-                <div class="page-header d-print-none">
-                    <div class="container-xl">
-                        <h1 class="page-title">{{ title or "Home" }}</h1>
+                {% block page_header %}
+                    <div class="page-header d-print-none">
+                        <div class="container-xl">
+                            <h1 class="page-title text-break">{{ title or "Home" }}</h1>
+                        </div>
                     </div>
-                </div>
+                {% endblock page_header %}
                 <main class="page-body">
                     <div class="container-xl">
                         {% block content %}{% endblock content %}
@@ -42,7 +58,8 @@
         {# The field names must match the PostCreate schema, because the submit handler sends them as JSON #}
         <div class="modal fade" id="createPostModal" tabindex="-1" aria-labelledby="createPostModalTitle" aria-hidden="true">
             <div class="modal-dialog modal-lg modal-dialog-centered">
-                <form class="modal-content" id="createPostForm">
+                {# JavaScript submits this form. If it fails to load, post keeps the text out of the URL and the server log #}
+                <form class="modal-content" id="createPostForm" method="post">
                     <div class="modal-header">
                         <h2 class="modal-title" id="createPostModalTitle">New Post</h2>
                         <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
@@ -50,7 +67,8 @@
                     <div class="modal-body">
                         <div class="mb-3">
                             <label class="form-label required" for="createPostTitle">Title</label>
-                            <input type="text" class="form-control" id="createPostTitle" name="title" maxlength="100" autocomplete="off" required />
+                            <input type="text" class="form-control" id="createPostTitle" name="title" data-max-length="100" aria-describedby="createPostTitleError" autocomplete="off" required />
+                            <div class="invalid-feedback" id="createPostTitleError"></div>
                         </div>
                         <div>
                             <label class="form-label required" for="createPostContent">Content</label>
@@ -103,25 +121,50 @@
                 </div>
             </div>
         </div>
+
         <script src="https://cdn.jsdelivr.net/npm/@tabler/core@1.8.0/dist/js/tabler.min.js" integrity="sha384-v01MsSa2F5lm/KZnhNHsHwUvt5hlC7HsQXupgimO+8tdcWmJRyexpGlC6oQ80JTj" crossorigin="anonymous"></script>
-        {# Create Post Form Handler#}
+
+        {# Show the header buttons that match the login state #}
         <script type="module">
-        import {
-            getErrorMessage,
-            hideModal,
-            showModal,
-        } from "/static/js/utils.js";
+            import { getCurrentUser, logout } from "/static/js/auth.js";
+
+            document.getElementById("logoutButton").addEventListener("click", logout);
+
+            const user = await getCurrentUser();
+            if (user) {
+                document.getElementById("accountName").textContent = user.username;
+                document.getElementById("accountAvatar").style.backgroundImage = `url("${user.image_path}")`;
+                document.getElementById("loggedInNav").classList.remove("d-none");
+            } else {
+                document.getElementById("loggedOutNav").classList.remove("d-none");
+            }
+        </script>
+
+        {# Create Post Form Handler #}
+        <script type="module">
+            import { getToken } from "/static/js/auth.js";
+            import {
+                enforceMaxLength,
+                getErrorMessage,
+                hideModal,
+                showModal,
+            } from "/static/js/utils.js?v=2";
 
             const createForm = document.getElementById("createPostForm");
-            createForm.addEventListener("submit", async (event) => {
-               //{# Stop default form submission - we'll handle it with JavaScript #}
-                event.preventDefault();
-                //{# Gather form values into a plain object {title: "...", content" "..."} #}
-                const formData = new FormData(createForm);
-                const postData = Object.fromEntries(formData.entries());
+            enforceMaxLength(document.getElementById("createPostTitle"));
 
-                //{# TEMPORARY - hardcoded until authorization #}
-                postData.user_id = 1;
+            createForm.addEventListener("submit", async (event) => {
+                //{# Stop default form submission - we'll handle it with JavaScript #}
+                event.preventDefault();
+
+                const token = getToken();
+                if (!token) {
+                    window.location.href = "/login";
+                    return;
+                }
+
+                //{# Gather form values into a plain object {title: "...", content: "..."}. The API takes the author from the token #}
+                const postData = Object.fromEntries(new FormData(createForm));
 
                 try {
                     //{# POST to our API as JSON #}
@@ -129,40 +172,46 @@
                         method: "POST",
                         headers: {
                             "Content-Type": "application/json",
+                            Authorization: `Bearer ${token}`,
                         },
                         body: JSON.stringify(postData),
-                        });
+                    });
+
+                    //{# The token expired or is no longer valid #}
+                    if (response.status === 401) {
+                        localStorage.removeItem("access_token");
+                        window.location.href = "/login";
+                        return;
+                    }
+
                     if (response.ok) {
                         const data = await response.json();
-                        document.getElementById("successMessage").textContent = 
-                        `Post "${data.title}" created successfully!`;
+                        document.getElementById("successMessage").textContent =
+                            `Post "${data.title}" created successfully!`;
 
-                    hideModal("createPostModal");
-                    showModal("successModal");
+                        hideModal("createPostModal");
+                        showModal("successModal");
 
-                    createForm.reset();
+                        createForm.reset();
 
-                    document
-                    .getElementById("successModal")
-                    .addEventListener(
-                        "hidden.bs.modal",
-                        () => {
-                            window.location.reload();
-                        },
-                        { once: true },
-                    );
+                        document.getElementById("successModal").addEventListener(
+                            "hidden.bs.modal",
+                            () => {
+                                window.location.reload();
+                            },
+                            { once: true },
+                        );
                     } else {
                         //{# A server crash returns plain text, so fall back to the generic message #}
                         const error = await response.json().catch(() => ({}));
-                        document.getElementById("errorMessage").textContent =
-                        getErrorMessage(error);
+                        document.getElementById("errorMessage").textContent = getErrorMessage(error);
 
                         hideModal("createPostModal");
                         showModal("errorModal");
                     }
                 } catch (error) {
-                    document.getElementById("errorMessage").textContent = 
-                    "Network error. Please check your connection and try again.";
+                    document.getElementById("errorMessage").textContent =
+                        "Network error. Please check your connection and try again.";
                     hideModal("createPostModal");
                     showModal("errorModal");
                 }

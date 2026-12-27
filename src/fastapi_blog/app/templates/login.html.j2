@@ -1,0 +1,74 @@
+{% extends "layout.html.j2" %}
+{# The card has its own heading #}
+{% block page_header %}{% endblock page_header %}
+{% block content %}
+    <div class="container-tight">
+        <div class="card card-md">
+            <div class="card-body">
+                <h1 class="h2 text-center mb-4">Log in to your account</h1>
+                {# JavaScript submits this form. If it fails to load, post keeps the text out of the URL and the server log #}
+                <form id="loginForm" method="post">
+                    <div class="mb-3">
+                        <label for="email" class="form-label">Email</label>
+                        {# The OAuth2 login form calls this field "username", but the API looks users up by email #}
+                        <input type="email" class="form-control" id="email" name="username" autocomplete="email" required />
+                    </div>
+                    <div class="mb-3">
+                        <label for="password" class="form-label">Password</label>
+                        <input type="password" class="form-control" id="password" name="password" autocomplete="current-password" required />
+                    </div>
+                    <div class="form-footer">
+                        <button type="submit" class="btn btn-primary w-100">Log in</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+        <p class="text-center text-secondary mt-3">
+            Don't have an account? <a href="{{ url_for('register_page') }}">Register</a>
+        </p>
+    </div>
+{% endblock content %}
+{% block scripts %}
+    <script type="module">
+        import { setToken } from "/static/js/auth.js";
+        import { getErrorMessage, showModal } from "/static/js/utils.js?v=2";
+
+        const loginForm = document.getElementById("loginForm");
+
+        loginForm.addEventListener("submit", async (event) => {
+            event.preventDefault();
+
+            try {
+                // OAuth2PasswordRequestForm expects form data, not JSON
+                const response = await fetch("/api/users/token", {
+                    method: "POST",
+                    body: new FormData(loginForm),
+                });
+
+                if (response.ok) {
+                    const data = await response.json();
+                    setToken(data.access_token);
+
+                    document.getElementById("successMessage").textContent = "You're logged in.";
+                    document.getElementById("successModal").addEventListener(
+                        "hidden.bs.modal",
+                        () => {
+                            window.location.href = "/";
+                        },
+                        { once: true },
+                    );
+                    showModal("successModal");
+                } else {
+                    // A server crash returns plain text, so fall back to the generic message
+                    const error = await response.json().catch(() => ({}));
+                    document.getElementById("errorMessage").textContent = getErrorMessage(error);
+                    showModal("errorModal");
+                }
+            } catch {
+                document.getElementById("errorMessage").textContent =
+                    "Network error. Please check your connection and try again.";
+                showModal("errorModal");
+            }
+        });
+    </script>
+{% endblock scripts %}

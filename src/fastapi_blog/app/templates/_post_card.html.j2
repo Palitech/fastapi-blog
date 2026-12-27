@@ -2,7 +2,8 @@
 <article class="card">
     <div class="card-body">
         {% include "_post_author.html.j2" %}
-        <h2 class="card-title mb-2"><a href="{{ url_for('post_page', post_id=post.id) }}">{{ post.title }}</a></h2>
-        <p class="mb-0">{{ post.content }}</p>
+        <h2 class="card-title text-break mb-2"><a href="{{ url_for('post_page', post_id=post.id) }}">{{ post.title }}</a></h2>
+        {# pre-wrap keeps the line breaks and spacing from the editor #}
+        <p class="mb-0 text-break" style="white-space: pre-wrap">{{ post.content }}</p>
     </div>
 </article>
